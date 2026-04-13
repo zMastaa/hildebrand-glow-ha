@@ -71,7 +71,8 @@ class GlowmarktDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 if gas is not None and gas_rate is not None and gas_standing is not None:
                     costs["gas"] = round((gas * gas_rate / 100) + (gas_standing / 100), 2)
 
-                costs["total"] = round(costs.get("electricity", 0) + costs.get("gas", 0), 2)
+                if costs.get("electricity") is not None or costs.get("gas") is not None:
+                    costs["total"] = round(costs.get("electricity", 0) + costs.get("gas", 0), 2)
 
                 elec_standing_gbp = elec_standing / 100 if elec_standing is not None else None
                 gas_standing_gbp = gas_standing / 100 if gas_standing is not None else None
