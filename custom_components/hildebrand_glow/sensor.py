@@ -23,6 +23,11 @@ SENSOR_DESCRIPTIONS: dict[str, dict[str, Any]] = {
     "gas_daily_cost": {"name": "Gas Daily Cost", "icon": "mdi:currency-gbp", "device_class": SensorDeviceClass.MONETARY, "state_class": SensorStateClass.TOTAL, "native_unit_of_measurement": "GBP", "data_key": "costs", "reading_key": "gas"},
     "total_daily_cost": {"name": "Total Daily Energy Cost", "icon": "mdi:currency-gbp", "device_class": SensorDeviceClass.MONETARY, "state_class": SensorStateClass.TOTAL, "native_unit_of_measurement": "GBP", "data_key": "costs", "reading_key": "total"},
     "daily_standing_charges": {"name": "Daily Standing Charges", "icon": "mdi:cash-clock", "device_class": SensorDeviceClass.MONETARY, "state_class": SensorStateClass.MEASUREMENT, "native_unit_of_measurement": "GBP", "data_key": "costs", "reading_key": "standing_charges_total"},
+    # Tariff rate sensors — created only when the relevant classifier is present
+    "electricity_unit_rate": {"name": "Electricity Unit Rate", "icon": "mdi:lightning-bolt", "device_class": None, "state_class": SensorStateClass.MEASUREMENT, "native_unit_of_measurement": "p/kWh", "data_key": "tariff_rates", "reading_key": "electricity_rate", "requires_classifier": CLASSIFIER_ELECTRICITY_CONSUMPTION},
+    "electricity_standing_charge_rate": {"name": "Electricity Standing Charge", "icon": "mdi:transmission-tower", "device_class": None, "state_class": SensorStateClass.MEASUREMENT, "native_unit_of_measurement": "p/day", "data_key": "tariff_rates", "reading_key": "electricity_standing_charge", "requires_classifier": CLASSIFIER_ELECTRICITY_CONSUMPTION},
+    "gas_unit_rate": {"name": "Gas Unit Rate", "icon": "mdi:fire", "device_class": None, "state_class": SensorStateClass.MEASUREMENT, "native_unit_of_measurement": "p/kWh", "data_key": "tariff_rates", "reading_key": "gas_rate", "requires_classifier": CLASSIFIER_GAS_CONSUMPTION},
+    "gas_standing_charge_rate": {"name": "Gas Standing Charge", "icon": "mdi:meter-gas", "device_class": None, "state_class": SensorStateClass.MEASUREMENT, "native_unit_of_measurement": "p/day", "data_key": "tariff_rates", "reading_key": "gas_standing_charge", "requires_classifier": CLASSIFIER_GAS_CONSUMPTION},
 }
 
 async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
@@ -35,8 +40,11 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry, asyn
         ve_readings = meter_data.get("readings", {})
         for sensor_key, description in SENSOR_DESCRIPTIONS.items():
             reading_key = description.get("reading_key", "")
-            # For reading-based sensors, skip if the meter doesn't have that classifier
+            # Skip reading-based sensors if the meter doesn't have that classifier
             if description.get("data_key") == "readings" and reading_key not in ve_readings:
+                continue
+            # Skip tariff-rate sensors if the meter doesn't have the required classifier
+            if "requires_classifier" in description and description["requires_classifier"] not in ve_readings:
                 continue
             # Use the API resource name for reading-based sensors
             api_name = (
@@ -86,5 +94,5 @@ class GlowmarktSensor(CoordinatorEntity[GlowmarktDataUpdateCoordinator], SensorE
         if self._description.get("convert_pence", False):
             value = round(value / 100.0, 2)
         if isinstance(value, float):
-            return round(value, 3) if self._attr_device_class != SensorDeviceClass.MONETARY else round(value, 2)
+            return round(value, 2) if self._attr_device_class == SensorDeviceClass.MONETARY else round(value, 3)
         return value

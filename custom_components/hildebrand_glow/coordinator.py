@@ -81,10 +81,18 @@ class GlowmarktDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         (elec_standing_gbp or 0) + (gas_standing_gbp or 0), 2
                     )
 
+                tariff_rates: dict[str, float | None] = {
+                    "electricity_rate": elec_rate,
+                    "electricity_standing_charge": elec_standing,
+                    "gas_rate": gas_rate,
+                    "gas_standing_charge": gas_standing,
+                }
+
                 meters[ve_id] = {
                     "name": self.api_client.ve_names.get(ve_id, ve_id),
                     "readings": merged,
                     "costs": costs,
+                    "tariff_rates": tariff_rates,
                 }
 
             return {"meters": meters, "resources": self._resources}

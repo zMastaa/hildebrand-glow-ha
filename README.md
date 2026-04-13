@@ -29,8 +29,14 @@ The following sensors are created for each smart meter found on your account. Se
 | Gas Daily Cost | Calculated using your account tariff: (usage × rate) + standing charge |
 | Total Daily Energy Cost | Combined electricity + gas calculated costs |
 | Daily Standing Charges | Combined electricity + gas standing charges from your account tariff |
+| Electricity Unit Rate | Current electricity rate (p/kWh) fetched from your account tariff |
+| Electricity Standing Charge | Current electricity standing charge (p/day) fetched from your account tariff |
+| Gas Unit Rate | Current gas rate (p/kWh) fetched from your account tariff |
+| Gas Standing Charge | Current gas standing charge (p/day) fetched from your account tariff |
 
 > The API cost sensors are only created if your meter reports cost data via the Glowmarkt API. Not all accounts provide this.
+
+> Tariff rate sensors update every 5 minutes alongside all other data, so dynamic tariffs (such as Agile Octopus) are reflected within 5 minutes of a rate change.
 
 ## Prerequisites
 
