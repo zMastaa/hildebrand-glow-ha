@@ -189,12 +189,14 @@ class GlowmarktApiClient:
             ) as response:
                 response.raise_for_status()
                 data = await response.json()
-                current = data.get("current_rates", {})
-                rate_obj = current.get("rate", {})
-                standing_obj = current.get("standing_charge", {})
-                # API may return {"value": X, "units": "pence"} or a bare number
-                rate = rate_obj.get("value") if isinstance(rate_obj, dict) else rate_obj
-                standing = standing_obj.get("value") if isinstance(standing_obj, dict) else standing_obj
+                # Response: {"data": [{"currentRates": {"rate": <pence>, "standingCharge": <pence>}, ...}]}
+                entries = data.get("data", [])
+                if not entries:
+                    _LOGGER.warning("No tariff data returned for %s", resource_id)
+                    return {"rate": None, "standing_charge": None}
+                current = entries[0].get("currentRates", {})
+                rate = current.get("rate")
+                standing = current.get("standingCharge")
                 _LOGGER.debug("Tariff for %s: rate=%s p, standing=%s p", resource_id, rate, standing)
                 return {
                     "rate": float(rate) if rate is not None else None,
